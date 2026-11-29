@@ -101,6 +101,67 @@ same report from the registered model itself.
   validation), and part is that fraud patterns shift over time. This is a reason to keep retraining on
   new batches (PBI 5) and to re-check the bands after each retraining.
 
+## Reusing it on a new batch (AC5, Task 6)
+
+New data arrives as `customers_XXX.csv`, `orders_XXX.csv` and `labels_XXX.csv`. With `--batch-dir`, the raw
+files go through the team's own PBI 1 code in `src/data_processing.py` (`clean_customers`, `clean_orders`,
+`clean_labels`, `merge_datasets`, `build_feature_sets`: the same code the ETL and the models use), and the
+result is ranked by the same functions as above. Nothing is rewritten per batch. The outputs go to
+`outputs/risk_ranking/batch_<XXX>/`. Because batches carry labels, the same evaluation is produced too. The
+script also reports how many batch orders were already in the training or validation data, since their
+scores would be optimistic.
+
+**Check 1: same preprocessing.** The raw base files for the four held-out test weeks were run through
+the batch mode as a simulated new batch (144,126 raw orders; 144,122 after cleaning and merging). All
+144,122 orders received **exactly the same risk score and the same rank** as from the prepared feature file
+(largest difference 3×10⁻¹⁶, floating-point rounding). The batch mode therefore reproduces the model's
+feature engineering exactly (business rule 6).
+
+**Check 2: the tutor's sample batch (`postfix test`).** It has 104 raw orders; 97 remain after cleaning and
+merging, 11 of them fraud (11.3%). None of them are in the base data, so the model has never seen them.
+
+| Band | Orders | Fraud | Precision | Share of the batch's fraud |
+| --- | ---: | ---: | ---: | ---: |
+| High | 8 | 5 | 62.5% | 45.5% |
+| Medium | 14 | 5 | 35.7% | 45.5% |
+| Low | 75 | 1 | 1.3% | 9.1% |
+
+| Top k | Fraud found | Precision@k | Recall@k |
+| ---: | ---: | ---: | ---: |
+| 10 | 5 | 50.0% | 45.5% |
+| 19 | 8 | 42.1% | 72.7% |
+| 48 | 11 | 22.9% | 100.0% |
+
+Reviewing the 22 High and Medium orders (23% of the batch) would find 10 of the 11 frauds. With only 97
+orders these percentages are rough, but the pattern matches the full test period.
+
+## Acceptance criteria and evidence
+
+| AC | Evidence |
+| --- | --- |
+| AC1 Risk scores | `score_and_rank()`: every order gets `risk_score` (champion `predict_proba`); test `test_ranked_from_highest_to_lowest_risk` |
+| AC2 Ranking | sorted highest to lowest, `rank` and `daily_rank`; tests on order and ties |
+| AC3 Investigation list | `review_list.csv`: order ID (with country and customer), `risk_score`, `priority`, `rank`, `flagged` |
+| AC4 No leakage | Safe features only: `mu.get_feature_columns()` rejects `refund_value`, IDs and the label; `build_feature_sets()` drops the snapshot features; columns must match the model exactly; tests `test_refuses_leaky_or_unknown_features`, `test_raw_batch_goes_through_team_cleaning_and_safe_features` |
+| AC5 Reusable | `--batch-dir/--postfix` on raw batch files with the team's PBI 1 functions; check 1 and check 2 above; test `test_new_batch_is_ranked_without_rewriting_the_logic` |
+| AC6 Evaluation | precision@k, recall@k, lift, per-day precision and band precision on held-out labelled data (tables above) |
+
+## Limitations
+
+- **Offline, not real-time.** As agreed with the PO, the list is produced by running the script; it is not a
+  live service.
+- **Labels are needed to join orders to customers.** `orders_XXX.csv` has no `customer_id`, so the batch mode
+  needs the labels file for the join, as the ETL does. Truly unlabelled orders would need the customer ID in
+  the orders file.
+- **Precision drifts.** It was lower on the later test weeks than on validation (see above), so the bands
+  should be re-checked after each retraining.
+- **Small batches give rough percentages.** For example, a 97-order batch moves several points per order.
+- **Snapshot features are excluded.** The 50-day customer statistics and `mobile_verified` are left out
+  (team assumption 19), which keeps the ranking leak-free but may cost some accuracy.
+- **The evaluation above used the champion configuration refitted locally**, because the MLflow server was
+  not reachable from my development machine. It reproduces the champion's validation result exactly.
+  Running the script against the registry gives the official numbers.
+
 ## Run it
 
 ```powershell
@@ -108,6 +169,7 @@ $env:MLFLOW_TRACKING_URI = "<team MLflow URL>"     # plus MLflow login variables
 python src/fraud_risk_ranking.py                    # champion from the registry
 python src/fraud_risk_ranking.py --log-mlflow       # also log precision@k and the reports as an MLflow run
 python src/fraud_risk_ranking.py --ks 100 500 1000 --daily-ks 50 100
+python src/fraud_risk_ranking.py --batch-dir <folder with the batch CSVs> --postfix test   # a new batch
 python src/fraud_risk_ranking.py --model-uri runs:/<run_id>/model --threshold 0.78   # any other model
 python -m unittest tests.test_fraud_risk_ranking -v
 ```

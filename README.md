@@ -903,12 +903,14 @@ verification, aggregate reports, Prefect logs and completed-run/task screenshots
 Ranks the held-out test orders by fraud risk with the registry champion
 (`SP-buy-Fraud-Detector@champion` and its `decision_threshold` tag), so analysts can review the most
 suspicious orders first. It exports a prioritised review list (rank, daily rank, High/Medium/Low band,
-risk score) and measures usefulness with precision@k, recall@k and lift, overall and per day.
+risk score) and measures usefulness with precision@k, recall@k and lift, overall and per day. New
+batches are ranked with the same functions after the team's PBI 1 cleaning and feature engineering.
 
 ```powershell
 $env:MLFLOW_TRACKING_URI = "<team MLflow URL>"
 python src/fraud_risk_ranking.py                 # outputs/risk_ranking/
 python src/fraud_risk_ranking.py --log-mlflow    # also logs the evaluation as an MLflow run
+python src/fraud_risk_ranking.py --batch-dir <folder> --postfix XXX   # rank a new raw batch (team cleaning + features)
 python -m unittest tests.test_fraud_risk_ranking -v
 ```
 

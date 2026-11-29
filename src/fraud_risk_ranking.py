@@ -16,9 +16,15 @@ list that puts the most suspicious orders first. This script:
 The PO confirmed a real-time prediction system is not needed, so this is an
 offline ranking on held-out data. Only Safe features are used (no refund_value).
 
+It is reusable for NEW batches: raw customers_XXX / orders_XXX / labels_XXX
+files go through the team's own cleaning and feature engineering
+(data_processing.py, the same code the ETL and the models use) and are ranked
+with the same functions (--batch-dir/--postfix).
+
 Usage (from the repository root, with MLFLOW_TRACKING_URI set):
 
     python src/fraud_risk_ranking.py
+    python src/fraud_risk_ranking.py --batch-dir <folder> --postfix test     # rank a new batch
     python src/fraud_risk_ranking.py --ks 100 500 1000 2000 5000 --daily-ks 50 100 200
     python src/fraud_risk_ranking.py --log-mlflow          # also log the results as an MLflow run
     python src/fraud_risk_ranking.py --model-uri runs:/<run_id>/model --threshold 0.78
@@ -44,6 +50,7 @@ import pandas as pd  # noqa: E402
 from sklearn.metrics import precision_recall_curve  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import data_processing as dp  # noqa: E402
 import model_utils as mu  # noqa: E402
 from data_split import create_split_labels  # noqa: E402
 
@@ -118,6 +125,36 @@ def feature_matrix(model, df):
     return df[expected].astype("float32")
 
 
+def prepare_batch(batch_dir, postfix):
+    """Raw batch files -> cleaned, merged and Safe-feature rows, using the team's PBI 1 code unchanged."""
+    customers, orders, labels = dp.load_raw(batch_dir, postfix)
+    customers, rej_c = dp.clean_customers(customers)
+    orders, rej_o = dp.clean_orders(orders)
+    labels, rej_l = dp.clean_labels(labels)
+    merged = dp.merge_datasets(customers, orders, labels)
+    if merged.empty:
+        raise ValueError(f"No usable orders in batch '{postfix}' after cleaning and merging")
+    _, safe, y = dp.build_feature_sets(merged)                       # drops refund_value + snapshot features
+    frame = merged[mu.META_COLS].copy().join(safe)
+    frame[mu.TARGET] = y.astype(int)
+    dates = pd.to_datetime(frame["order_date"])
+    info = {"path": str(Path(batch_dir).resolve()), "postfix": postfix, "test_rows": len(frame),
+            "raw_orders": len(orders) + len(rej_o),
+            "rejected": {"customers": len(rej_c), "orders": len(rej_o), "labels": len(rej_l)},
+            "test_start": str(dates.min().date()), "test_end": str(dates.max().date())}
+    return frame.reset_index(drop=True), info
+
+
+def orders_seen_in_training(frame, data_dir=None):
+    """How many batch orders were already in the Train/Validation data of the shared split (None if unknown)."""
+    try:
+        df = mu.load_feature_data(mu.dataset_path("safe", data_dir))
+    except FileNotFoundError:
+        return None
+    seen = df.loc[create_split_labels(df) != "Test", ["country_code", "order_id"]]
+    return int(frame[["country_code", "order_id"]].merge(seen, on=["country_code", "order_id"]).shape[0])
+
+
 # ---------------------------------------------------------------------------
 # 3. Score and rank
 # ---------------------------------------------------------------------------
@@ -167,7 +204,10 @@ def precision_at_k(ranked, ks):
     total_fraud, base_rate = int(y.sum()), float(y.mean())
     caught = np.cumsum(y)
     rows = []
-    for k in sorted({int(k) for k in ks if 0 < int(k)}):
+    usable = sorted({int(k) for k in ks if 0 < int(k) < len(y)})
+    if not usable:                                   # small batch: top 10%, 20% and 50% instead
+        usable = sorted({max(1, round(len(y) * f)) for f in (0.1, 0.2, 0.5)})
+    for k in usable:
         k_eff = min(k, len(y))
         tp = int(caught[k_eff - 1])
         precision = tp / k_eff
@@ -183,14 +223,15 @@ def daily_precision_at_k(ranked, daily_ks):
     y = ranked[mu.TARGET]
     days = ranked["order_date"].dt.normalize().nunique()
     rows = []
-    for k in sorted({int(k) for k in daily_ks if 0 < int(k)}):
+    busiest = int(ranked["daily_rank"].max()) if len(ranked) else 0
+    for k in sorted({int(k) for k in daily_ks if 0 < int(k) < busiest}):   # only if days have more than k orders
         top = ranked["daily_rank"] <= k
         reviewed, found = int(top.sum()), int(y[top].sum())
         rows.append({"orders_per_day": k, "days": days, "reviewed": reviewed, "fraud_found": found,
                      "precision": found / reviewed if reviewed else np.nan,
                      "recall": found / int(y.sum()) if y.sum() else np.nan,
                      "lift": (found / reviewed) / float(y.mean()) if reviewed and y.mean() else np.nan})
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["orders_per_day", "days", "reviewed", "fraud_found", "precision", "recall", "lift"])
 
 
 def band_summary(ranked):
@@ -248,7 +289,9 @@ def summary_text(champion, data_info, ranked, pak, daily, bands, flag):
         "# Fraud risk ranking (PBI 10)", "",
         f"Model: {champion['registered_model']}@{champion['alias']} (version {champion['version']}, "
         f"{champion['source_run_name'] or champion['model_uri']}), decision threshold {champion['threshold']:.3f}.",
-        f"Data: {data_info['test_rows']:,} held-out test orders ({data_info['test_start']} to {data_info['test_end']}), "
+        (f"Data: batch '{data_info['postfix']}': {data_info['test_rows']:,} orders after cleaning "
+         if "postfix" in data_info else f"Data: {data_info['test_rows']:,} held-out test orders ") +
+        f"({data_info['test_start']} to {data_info['test_end']}), "
         f"{int(ranked[mu.TARGET].sum()):,} of them fraud (base rate {base:.1%}).",
         f"Priority bands: High = risk score >= {champion['threshold']:.3f} (the champion's threshold); "
         f"Medium = risk score >= {champion.get('medium_threshold', champion['threshold'] / 2):.3f} "
@@ -259,9 +302,18 @@ def summary_text(champion, data_info, ranked, pak, daily, bands, flag):
     lines += ["", "## Fixed number of reviews per day",
               "| Orders per day | Reviewed | Fraud found | Precision | Recall | Lift |", "|---:|---:|---:|---:|---:|---:|"]
     lines += [f"| {r.orders_per_day} | {r.reviewed:,} | {r.fraud_found:,} | {r.precision:.1%} | {r.recall:.1%} | {r.lift:.1f}x |"
-              for r in daily.itertuples()]
+              for r in daily.itertuples()] or ["| (too few orders per day) | | | | | |"]
     lines += ["", "## Priority bands", "| Band | Orders | Fraud | Precision | Share of all fraud |", "|---|---:|---:|---:|---:|"]
     lines += [f"| {r.priority} | {r.orders:,} | {r.fraud:,} | {r.precision:.1%} | {r.share_of_all_fraud:.1%} |" for r in bands.itertuples()]
+    if data_info.get("orders_seen_in_training"):
+        lines += ["", f"Caution: {data_info['orders_seen_in_training']:,} of these orders were already in the data the "
+                      "champion was trained or tuned on, so their scores (and the precision above) may be optimistic. "
+                      "Use the held-out test split for an unbiased evaluation."]
+    elif data_info.get("orders_seen_in_training") == 0:
+        lines += ["", "None of these orders were in the data the champion was trained or tuned on."]
+    if "postfix" in data_info and len(ranked) < 1000:
+        lines += ["", f"Note: with only {len(ranked):,} orders, these percentages are rough "
+                      "(one order more or less changes them by several points)."]
     lines += ["", f"The champion's yes/no flag raises {flag['alerts']:,} alerts with {flag['precision']:.1%} precision "
               f"and {flag['recall']:.1%} recall. The ranking lets analysts go further down the list when they have time, "
               "or stop earlier when they do not, instead of reviewing a fixed set of alerts.",
@@ -328,6 +380,31 @@ def run_ranking(model, champion, data_dir=None, output_dir=DEFAULT_OUTPUT_DIR, k
             "files": files, "data": data_info, "champion": champion}
 
 
+def medium_threshold_from_data(model, data_dir, high_threshold):
+    """Medium cut-off from the shared Validation split, if the feature file is available."""
+    try:
+        _, _, validation = load_test_orders(data_dir)
+    except FileNotFoundError:
+        return high_threshold / 2
+    return medium_threshold(model, validation, high_threshold)
+
+
+def run_batch(model, champion, batch_dir, postfix, data_dir=None, output_dir=DEFAULT_OUTPUT_DIR, ks=DEFAULT_KS,
+              daily_ks=DEFAULT_DAILY_KS, export_top=DEFAULT_EXPORT_TOP):
+    """Rank a new batch of orders with the same functions; evaluate it too, because batches carry labels."""
+    frame, data_info = prepare_batch(batch_dir, postfix)
+    data_info["orders_seen_in_training"] = orders_seen_in_training(frame, data_dir)
+    champion = {**champion, "medium_threshold": champion.get("medium_threshold")
+                or medium_threshold_from_data(model, data_dir, champion["threshold"])}
+    ranked = score_and_rank(model, frame, champion["threshold"], champion["medium_threshold"])
+    pak, daily = precision_at_k(ranked, ks), daily_precision_at_k(ranked, daily_ks)
+    bands, flag = band_summary(ranked), flagged_metrics(ranked)
+    out = Path(output_dir) / f"batch_{postfix}"
+    files = save_outputs(ranked, pak, daily, bands, flag, champion, data_info, out, export_top)
+    return {"ranked": ranked, "precision_at_k": pak, "daily": daily, "bands": bands, "flag": flag,
+            "files": files, "data": data_info, "champion": champion}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Rank held-out orders by fraud risk with the champion model (PBI 10)")
     parser.add_argument("--data-dir", help="Folder with features_base_safe.csv (default: FRAUD_DATA_DIR or data/processed)")
@@ -338,6 +415,8 @@ def main():
     parser.add_argument("--ks", type=int, nargs="+", default=list(DEFAULT_KS), help="k values for precision@k")
     parser.add_argument("--daily-ks", type=int, nargs="+", default=list(DEFAULT_DAILY_KS), help="orders reviewed per day")
     parser.add_argument("--export-top", type=int, default=DEFAULT_EXPORT_TOP, help="rows in review_list.csv (0 = all)")
+    parser.add_argument("--batch-dir", help="Rank a NEW batch: folder with customers_/orders_/labels_<postfix>.csv")
+    parser.add_argument("--postfix", default="test", help="Batch postfix for --batch-dir (default: test)")
     parser.add_argument("--log-mlflow", action="store_true", help="Log the evaluation as an MLflow run")
     args = parser.parse_args()
 
@@ -354,16 +433,20 @@ def main():
         champion = resolve_champion(mlflow.MlflowClient())
     print(f"Model: {champion['model_uri']} ({champion['source_run_name']}), threshold {champion['threshold']:.4f}")
 
-    result = run_ranking(load_model(champion["model_uri"]), champion, args.data_dir, args.output_dir,
-                         args.ks, args.daily_ks, args.export_top)
-    if champion["dataset_sha256"] and champion["dataset_sha256"] != result["data"]["sha256"]:
+    model = load_model(champion["model_uri"])
+    if args.batch_dir:
+        result = run_batch(model, champion, args.batch_dir, args.postfix, args.data_dir, args.output_dir,
+                           args.ks, args.daily_ks, args.export_top)
+    else:
+        result = run_ranking(model, champion, args.data_dir, args.output_dir, args.ks, args.daily_ks, args.export_top)
+    if champion["dataset_sha256"] and champion["dataset_sha256"] != result["data"].get("sha256", champion["dataset_sha256"]):
         print("Note: this feature file differs from the one the champion was trained on "
               "(expected after new ETL batches; the test orders are still unseen by the model).")
     print(Path(result["files"]["summary.md"]).read_text(encoding="utf-8"))
     if args.log_mlflow:
         print("Logged to MLflow run", log_to_mlflow(result["champion"], result["precision_at_k"], result["daily"],
                                                    result["flag"], result["files"]))
-    print(f"\nSaved to {Path(args.output_dir).resolve()}")
+    print(f"\nSaved to {Path(result['files']['summary.md']).parent.resolve()}")
 
 
 if __name__ == "__main__":

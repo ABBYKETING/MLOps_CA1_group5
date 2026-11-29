@@ -105,9 +105,13 @@ class RankingTests(unittest.TestCase):
         self.assertEqual(pak.loc[0, "fraud_found"], top10)
         self.assertAlmostEqual(pak.loc[0, "precision"], top10 / 10)
         self.assertAlmostEqual(pak.loc[0, "lift"], (top10 / 10) / self.ranked["is_fraud"].mean())
-        last = pak.iloc[-1]                                  # k larger than the data: everything reviewed
-        self.assertEqual(last["reviewed"], len(self.ranked))
-        self.assertAlmostEqual(last["recall"], 1.0)
+        self.assertEqual(pak["k"].tolist(), [10, 50])        # k larger than the data is meaningless, so skipped
+
+    def test_small_batches_use_proportional_k(self):
+        small = self.ranked.head(40)
+        pak = fr.precision_at_k(small, [100, 500])
+        self.assertEqual(pak["k"].tolist(), [4, 8, 20])      # top 10%, 20%, 50%
+        self.assertTrue(fr.daily_precision_at_k(small.head(3), [25]).empty)
 
     def test_daily_precision_reviews_k_orders_per_day(self):
         daily = fr.daily_precision_at_k(self.ranked, [5])
@@ -125,6 +129,64 @@ class RankingTests(unittest.TestCase):
         self.assertLessEqual(medium, 0.9)
         scores = validation["signal"]
         self.assertGreaterEqual(validation.loc[scores >= medium, "is_fraud"].mean(), fr.MEDIUM_PRECISION)
+
+
+def write_raw_batch(folder, postfix, n=40, seed=5, start="2023-04-20"):
+    """Raw customers/orders/labels files in the operation team's format (with some messy values)."""
+    rng = np.random.default_rng(seed)
+    customers, orders, labels = [], [], []
+    for i in range(n):
+        fraud = int(rng.random() < 0.3)
+        customers.append({"country_code": "my", "customer_id": f"c{i}", "mobile_verified": "TRUE" if i % 2 else "no",
+                          "num_orders_last_50days": 5, "num_cancelled_orders_last_50days": 1,
+                          "num_refund_orders_last_50days": 0, "total_payment_last_50days": 50.5,
+                          "num_associated_customers": 2, "first_order_datetime": "2023-01-01 10:00:00"})
+        orders.append({"country_code": "MY", "order_id": f"{postfix}{i:03d}", "collect_type": "delivery",
+                       "payment_method": "credit card", "order_value": 30.0 if fraud else 5.0,
+                       "num_items_ordered": "" if i == 0 else 2, "refund_value": 0.0,
+                       "order_date": (pd.Timestamp(start) + pd.Timedelta(days=i % 5)).strftime("%Y/%m/%d")})
+        labels.append({"country_code": "MY", "order_id": f"{postfix}{i:03d}", "customer_id": f"c{i}", "is_fraud": fraud})
+    for name, rows in (("customers", customers), ("orders", orders), ("labels", labels)):
+        pd.DataFrame(rows).to_csv(Path(folder) / f"{name}_{postfix}.csv", index=False)
+
+
+class ValueModel:
+    """Stand-in classifier on the team's Safe features: risk grows with log_order_value."""
+    def predict_proba(self, X):
+        p = np.clip(np.asarray(X["log_order_value"], dtype=float) / 4, 0, 1)
+        return np.column_stack([1 - p, p])
+
+
+class BatchTests(unittest.TestCase):
+    def test_raw_batch_goes_through_team_cleaning_and_safe_features(self):
+        with tempfile.TemporaryDirectory() as folder:
+            write_raw_batch(folder, "new")
+            frame, info = fr.prepare_batch(folder, "new")
+            self.assertEqual(len(frame), 40)
+            self.assertEqual(info["rejected"], {"customers": 0, "orders": 0, "labels": 0})
+            self.assertNotIn("refund_value", frame.columns)
+            self.assertNotIn("mobile_verified", frame.columns)            # snapshot features are not Safe
+            self.assertTrue((frame["country_code"] == "MY").all())        # cleaned by the team's rules
+
+    def test_new_batch_is_ranked_without_rewriting_the_logic(self):
+        champion = {"model_uri": "m", "registered_model": "SP-buy-Fraud-Detector", "alias": "champion", "version": "1",
+                    "threshold": 0.8, "medium_threshold": 0.6, "source_run_name": "test", "algorithm": "",
+                    "team_member": "", "dataset_sha256": ""}
+        with tempfile.TemporaryDirectory() as folder:
+            write_raw_batch(folder, "new")
+            result = fr.run_batch(ValueModel(), champion, folder, "new", data_dir=folder, output_dir=Path(folder) / "out")
+            ranked = result["ranked"]
+            self.assertTrue(ranked["risk_score"].is_monotonic_decreasing)
+            self.assertEqual(ranked.head(int(ranked["is_fraud"].sum()))["is_fraud"].mean(), 1.0)
+            self.assertIsNone(result["data"]["orders_seen_in_training"])   # no feature file in this folder
+            self.assertTrue((Path(folder) / "out" / "batch_new" / "review_list.csv").is_file())
+
+    def test_counts_batch_orders_that_were_in_the_training_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            known = make_orders(5, 10, seed=7, start="2023-01-02")         # Train period
+            known.to_csv(Path(folder) / "features_base_safe.csv", index=False)
+            batch = pd.concat([known.head(3), make_orders(1, 4, seed=8, start="2023-05-01")])
+            self.assertEqual(fr.orders_seen_in_training(batch, folder), 3)
 
 
 class OutputTests(unittest.TestCase):
