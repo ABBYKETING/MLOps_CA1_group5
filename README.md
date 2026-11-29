@@ -883,4 +883,17 @@ payment/value/collection questions, definitions, live RDS findings and reviewed
 figures. Run `src/analytics_payment_order_chu.py` for reusable analysis or open
 `notebooks/payment_order_analytics_chu.ipynb` for the executed explanatory version.
 Both read the latest labelled orders from the existing team RDS database using
-`DB_*` environment variables. The Prefect integration is a subsequent task.
+`DB_*` environment variables.
+
+## Chu's automated payment and order analytics (Task #69)
+
+The [Prefect flow guide](docs/payment_order_flow_chu.md) explains local server
+setup, execution, reporting and tests for `flows/payment_order_flow_chu.py`.
+The flow refreshes all three Task #63 analyses, checks customer links, and
+publishes tables and findings through Prefect logs. Each execution writes its
+own tables, figures, summary and metadata.
+
+Seventeen local flow/analytics tests passed. Two read-only live RDS executions
+completed all four tasks in 36.77 and 35.25 seconds, each using 949,969 labelled
+orders. [Task #69 evidence](docs/evidence/task69_chu/README.md) includes recorded
+verification, aggregate reports, Prefect logs and completed-run/task screenshots.
