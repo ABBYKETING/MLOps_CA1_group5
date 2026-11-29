@@ -897,3 +897,20 @@ Seventeen local flow/analytics tests passed. Two read-only live RDS executions
 completed all four tasks in 36.77 and 35.25 seconds, each using 949,969 labelled
 orders. [Task #69 evidence](docs/evidence/task69_chu/README.md) includes recorded
 verification, aggregate reports, Prefect logs and completed-run/task screenshots.
+
+## Fraud risk ranking (PBI 10, Emi)
+
+Ranks the held-out test orders by fraud risk with the registry champion
+(`SP-buy-Fraud-Detector@champion` and its `decision_threshold` tag), so analysts can review the most
+suspicious orders first. It exports a prioritised review list (rank, daily rank, High/Medium/Low band,
+risk score) and measures usefulness with precision@k, recall@k and lift, overall and per day.
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "<team MLflow URL>"
+python src/fraud_risk_ranking.py                 # outputs/risk_ranking/
+python src/fraud_risk_ranking.py --log-mlflow    # also logs the evaluation as an MLflow run
+python -m unittest tests.test_fraud_risk_ranking -v
+```
+
+Business rules, outputs, how analysts use the list and the test results:
+[`docs/fraud_risk_ranking.md`](docs/fraud_risk_ranking.md).
