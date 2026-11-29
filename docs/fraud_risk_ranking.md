@@ -62,11 +62,7 @@ results below are an unbiased check of the bands.
 ## Results on the held-out test period
 
 Test period 14 Apr to 11 May 2023: 144,122 orders, 17,835 fraud (base rate 12.4%).
-The numbers below come from the champion configuration (Chu's Extra Trees, `chu_extra_trees_safe_v1`,
-threshold 0.781) refitted on the same feature file (same SHA-256 `656a05ca…`). It reproduces the
-registered champion's validation result: 70.0% precision with 4,512 alerts, against 4,513.
-Run `python src/fraud_risk_ranking.py --log-mlflow` against the team's MLflow server to produce the
-same report from the registered model itself.
+The numbers below come from the registered champion, `SP-buy-Fraud-Detector` version 1 (`chu_extra_trees_safe_v1`, threshold 0.781), loaded from the team's MLflow registry on 29 Nov 2026 (`python src/fraud_risk_ranking.py`). They match a check run earlier with the same configuration refitted on the same feature file (SHA-256 `656a05ca…`).
 
 | Top k (whole period) | Fraud found | Precision@k | Recall@k | Lift |
 | ---: | ---: | ---: | ---: | ---: |
@@ -158,10 +154,6 @@ orders these percentages are rough, but the pattern matches the full test period
 - **Small batches give rough percentages.** For example, a 97-order batch moves several points per order.
 - **Snapshot features are excluded.** The 50-day customer statistics and `mobile_verified` are left out
   (team assumption 19), which keeps the ranking leak-free but may cost some accuracy.
-- **The evaluation above used the champion configuration refitted locally**, because the MLflow server was
-  not reachable from my development machine. It reproduces the champion's validation result exactly.
-  Running the script against the registry gives the official numbers.
-
 ## Run it
 
 ```powershell
