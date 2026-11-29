@@ -1,0 +1,136 @@
+{
+  "task": 69,
+  "verification_mode": "live_RDS_read_only_and_local_Prefect",
+  "verified_at_utc": "2026-11-29T05:25:43.631876+00:00",
+  "prefect_api_url": "http://127.0.0.1:4200/api",
+  "database_writes": false,
+  "versions": {
+    "prefect": "3.9.5",
+    "pandas": "2.3.3",
+    "SQLAlchemy": "2.1.9",
+    "PyMySQL": "1.2.4"
+  },
+  "source_sha256": {
+    "flows/payment_order_flow_chu.py": "ab25e4f588250605ecc8336acbe13e1f38e88e69d1236a047ee725ed3f5a6ed1",
+    "src/analytics_payment_order_chu.py": "0217294bcafd7cd7922914ffdf5c098fa2d16f4ec6f400472071db34265a46b9"
+  },
+  "runs": [
+    {
+      "source": "team RDS business database; fraud_labels joined to orders",
+      "retrieved_at": "2026-11-29T05:24:36.948038+00:00",
+      "orders": 949969,
+      "frauds": 104433,
+      "all_orders": 949993,
+      "unlabelled_orders": 24,
+      "first_order_date": "2022-11-12",
+      "last_order_date": "2023-05-11",
+      "countries": [
+        "BD",
+        "MY",
+        "PH",
+        "PK",
+        "TH"
+      ],
+      "read_seconds": 27.17890110000735,
+      "customer_linked_orders": 949969,
+      "missing_customer_links": 0,
+      "source_tables": [
+        "customers",
+        "orders",
+        "fraud_labels"
+      ],
+      "run_id": "20261129T052409Z_2cc6a7f5",
+      "status": "completed",
+      "duration_seconds": 36.76513519999571,
+      "output_dir": "C:\\Users\\User\\Desktop\\AMLOPs\\CA1\\MLOps_CA1_group5\\outputs\\task69_live_verification\\20261129T052408Z_6ef6ceec\\runs\\20261129T052409Z_2cc6a7f5",
+      "prefect_flow_run_id": "1a8ed643-09f1-4806-87bd-6ef620837412",
+      "prefect_flow_run_name": "miraculous-swift",
+      "prefect_ui_url": "http://127.0.0.1:4200/runs/flow-run/1a8ed643-09f1-4806-87bd-6ef620837412",
+      "prefect_state": "Completed",
+      "tasks": [
+        {
+          "name": "Log Analytical Results-c59",
+          "state": "Completed",
+          "task_run_id": "01a225c3-4d26-7da5-bedd-6cfc0a519689"
+        },
+        {
+          "name": "Generate Reports and Visualisations-e5c",
+          "state": "Completed",
+          "task_run_id": "01a225c3-4625-7f56-b9f6-ec539c558fdd"
+        },
+        {
+          "name": "Execute Payment and Order Analytics-0c5",
+          "state": "Completed",
+          "task_run_id": "01a225c3-45db-7e9c-90d8-dd02e9f17c69"
+        },
+        {
+          "name": "Retrieve Latest RDS Data-b23",
+          "state": "Completed",
+          "task_run_id": "01a225c2-bf2a-7255-8668-1d9f4e803f89"
+        }
+      ],
+      "logs_verified": true,
+      "tables_and_figures_verified": true
+    },
+    {
+      "source": "team RDS business database; fraud_labels joined to orders",
+      "retrieved_at": "2026-11-29T05:26:10.056388+00:00",
+      "orders": 949969,
+      "frauds": 104433,
+      "all_orders": 949993,
+      "unlabelled_orders": 24,
+      "first_order_date": "2022-11-12",
+      "last_order_date": "2023-05-11",
+      "countries": [
+        "BD",
+        "MY",
+        "PH",
+        "PK",
+        "TH"
+      ],
+      "read_seconds": 24.694385799986776,
+      "customer_linked_orders": 949969,
+      "missing_customer_links": 0,
+      "source_tables": [
+        "customers",
+        "orders",
+        "fraud_labels"
+      ],
+      "run_id": "20261129T052544Z_aaed46f3",
+      "status": "completed",
+      "duration_seconds": 35.24597249997896,
+      "output_dir": "C:\\Users\\User\\Desktop\\AMLOPs\\CA1\\MLOps_CA1_group5\\outputs\\task69_live_verification\\20261129T052408Z_6ef6ceec\\runs\\20261129T052544Z_aaed46f3",
+      "prefect_flow_run_id": "9804e631-9426-4b67-9e34-2f373a4f48d2",
+      "prefect_flow_run_name": "peridot-goldfish",
+      "prefect_ui_url": "http://127.0.0.1:4200/runs/flow-run/9804e631-9426-4b67-9e34-2f373a4f48d2",
+      "prefect_state": "Completed",
+      "tasks": [
+        {
+          "name": "Log Analytical Results-b5e",
+          "state": "Completed",
+          "task_run_id": "01a225c4-bcdf-74d2-b6a4-9106a3d7da81"
+        },
+        {
+          "name": "Generate Reports and Visualisations-60e",
+          "state": "Completed",
+          "task_run_id": "01a225c4-b260-7f6a-9ce1-64cff5e4a343"
+        },
+        {
+          "name": "Execute Payment and Order Analytics-1b1",
+          "state": "Completed",
+          "task_run_id": "01a225c4-b201-7ba1-9108-100b7356d31e"
+        },
+        {
+          "name": "Retrieve Latest RDS Data-219",
+          "state": "Completed",
+          "task_run_id": "01a225c4-34aa-74e8-9a2e-4628f03c6f9a"
+        }
+      ],
+      "logs_verified": true,
+      "tables_and_figures_verified": true
+    }
+  ],
+  "status": "passed",
+  "separate_executions_verified": true,
+  "q1_results_identical": true
+}

@@ -1,0 +1,201 @@
+2026-11-29T05:24:09.243628+00:00 Beginning flow run 'miraculous-swift' for flow 'chu-payment-order-analytics'
+2026-11-29T05:24:09.254812+00:00 Starting automated payment and order analytics.
+2026-11-29T05:24:44.116725+00:00 Labelled orders: 949,969
+2026-11-29T05:24:44.117530+00:00 Fraudulent orders: 104,433
+2026-11-29T05:24:44.117995+00:00 Retrieved at: 2026-11-29T05:24:36.948038+00:00
+2026-11-29T05:24:44.118446+00:00 Latest order date: 2023-05-11
+2026-11-29T05:24:44.119034+00:00 Customer links verified for 949,969 labelled orders.
+2026-11-29T05:24:44.122555+00:00 Finished in state Completed()
+2026-11-29T05:24:44.189692+00:00 Q1: Payment method analysis completed.
+2026-11-29T05:24:44.190659+00:00 Q2: Payment and order value analysis completed.
+2026-11-29T05:24:44.191701+00:00 Q3: Delivery and pickup analysis completed.
+2026-11-29T05:24:44.192230+00:00 Generated 8 analytical tables.
+2026-11-29T05:24:44.195644+00:00 Finished in state Completed()
+2026-11-29T05:24:45.986350+00:00 CSV tables generated.
+2026-11-29T05:24:45.987177+00:00 Three visualisations generated.
+2026-11-29T05:24:45.987735+00:00 Reports saved to: C:\Users\User\Desktop\AMLOPs\CA1\MLOps_CA1_group5\outputs\task69_live_verification\20261129T052408Z_6ef6ceec\runs\20261129T052409Z_2cc6a7f5
+2026-11-29T05:24:45.989953+00:00 Finished in state Completed()
+2026-11-29T05:24:45.997037+00:00 Q1: Payment Method Fraud Rates
+        payment_method  orders  frauds  fraud_rate_pct
+       jazzcash wallet    2509    1227       48.903946
+            no payment     670     219       32.686567
+    antfinancial bkash   17889    4648       25.982447
+    generic creditcard   72325   14053       19.430349
+   payment on delivery  312664   50274       16.079242
+               balance   25937    4153       16.011875
+               invoice    1965     305       15.521628
+    antfinancial gcash  102660    8729        8.502825
+           credit card  114247    9318        8.156013
+                paypal     367      26        7.084469
+          boost wallet    6088     386        6.340342
+antfinancial truemoney    9294     537        5.777921
+               unknown   21502    1060        4.929774
+      adyen hpp molpay     837      37        4.420550
+        online banking  125001    4991        3.992768
+  cybersource applepay     583      21        3.602058
+           cybersource  135425    4449        3.285213
+    xendit directdebit       5       0        0.000000
+      antfinancial tng       1       0        0.000000
+2026-11-29T05:24:46.002252+00:00 Q2: Payment and Order Value
+        payment_method value_band  orders  frauds  fraud_rate_pct
+      adyen hpp molpay    (0, 10]     672      29        4.315476
+      adyen hpp molpay   (10, 25]     150       3        2.000000
+      adyen hpp molpay   (25, 50]      15       5       33.333333
+    antfinancial bkash      SGD 0       2       1       50.000000
+    antfinancial bkash    (0, 10]   16856    4282       25.403417
+    antfinancial bkash   (10, 25]     953     333       34.942288
+    antfinancial bkash   (25, 50]      72      27       37.500000
+    antfinancial bkash  (50, 100]       5       4       80.000000
+    antfinancial bkash  > SGD 100       1       1      100.000000
+    antfinancial gcash      SGD 0       2       1       50.000000
+    antfinancial gcash    (0, 10]   80669    6552        8.122079
+    antfinancial gcash   (10, 25]   19044    1697        8.910943
+    antfinancial gcash   (25, 50]    2425     339       13.979381
+    antfinancial gcash  (50, 100]     483     122       25.258799
+    antfinancial gcash  > SGD 100      37      18       48.648649
+      antfinancial tng    (0, 10]       1       0        0.000000
+antfinancial truemoney    (0, 10]    8041     358        4.452183
+antfinancial truemoney   (10, 25]    1140     140       12.280702
+antfinancial truemoney   (25, 50]     103      37       35.922330
+antfinancial truemoney  (50, 100]       5       2       40.000000
+antfinancial truemoney  > SGD 100       5       0        0.000000
+               balance      SGD 0       1       0        0.000000
+               balance    (0, 10]   19625    3176       16.183439
+               balance   (10, 25]    5744     898       15.633705
+               balance   (25, 50]     510      62       12.156863
+               balance  (50, 100]      57      17       29.824561
+          boost wallet    (0, 10]    5154     299        5.801319
+          boost wallet   (10, 25]     866      59        6.812933
+          boost wallet   (25, 50]      54      17       31.481481
+          boost wallet  (50, 100]      13      10       76.923077
+          boost wallet  > SGD 100       1       1      100.000000
+           credit card    (0, 10]   88503    6926        7.825723
+           credit card   (10, 25]   22577    1833        8.118882
+           credit card   (25, 50]    2704     395       14.607988
+           credit card  (50, 100]     408     138       33.823529
+           credit card  > SGD 100      55      26       47.272727
+           cybersource      SGD 0       2       0        0.000000
+           cybersource    (0, 10]  105196    2337        2.221567
+           cybersource   (10, 25]   26933    1118        4.151041
+           cybersource   (25, 50]    2955     790       26.734349
+           cybersource  (50, 100]     318     190       59.748428
+           cybersource  > SGD 100      21      14       66.666667
+  cybersource applepay    (0, 10]     475      16        3.368421
+  cybersource applepay   (10, 25]      96       2        2.083333
+  cybersource applepay   (25, 50]      11       2       18.181818
+  cybersource applepay  > SGD 100       1       1      100.000000
+    generic creditcard      SGD 0       1       0        0.000000
+    generic creditcard    (0, 10]   63988   10832       16.928174
+    generic creditcard   (10, 25]    7179    2635       36.704276
+    generic creditcard   (25, 50]     949     440       46.364594
+    generic creditcard  (50, 100]     176     123       69.886364
+    generic creditcard  > SGD 100      32      23       71.875000
+               invoice    (0, 10]    1497     183       12.224449
+               invoice   (10, 25]     365      73       20.000000
+               invoice   (25, 50]      60      20       33.333333
+               invoice  (50, 100]      30      21       70.000000
+               invoice  > SGD 100      13       8       61.538462
+       jazzcash wallet    (0, 10]    2412    1145       47.470978
+       jazzcash wallet   (10, 25]      84      69       82.142857
+       jazzcash wallet   (25, 50]       9       9      100.000000
+       jazzcash wallet  (50, 100]       3       3      100.000000
+       jazzcash wallet  > SGD 100       1       1      100.000000
+            no payment      SGD 0      15       3       20.000000
+            no payment    (0, 10]     563     169       30.017762
+            no payment   (10, 25]      87      43       49.425287
+            no payment   (25, 50]       5       4       80.000000
+        online banking    (0, 10]   99333    3410        3.432897
+        online banking   (10, 25]   23002     743        3.230154
+        online banking   (25, 50]    2433     687       28.236745
+        online banking  (50, 100]     213     137       64.319249
+        online banking  > SGD 100      20      14       70.000000
+   payment on delivery    (0, 10]  263058   41905       15.929947
+   payment on delivery   (10, 25]   46156    7503       16.255741
+   payment on delivery   (25, 50]    3320     810       24.397590
+   payment on delivery  (50, 100]     129      56       43.410853
+   payment on delivery  > SGD 100       1       0        0.000000
+                paypal    (0, 10]     207      17        8.212560
+                paypal   (10, 25]     114       7        6.140351
+                paypal   (25, 50]      37       0        0.000000
+                paypal  (50, 100]       9       2       22.222222
+               unknown    (0, 10]   18385     859        4.672287
+               unknown   (10, 25]    2882     130        4.510756
+               unknown   (25, 50]     215      56       26.046512
+               unknown  (50, 100]      17      12       70.588235
+               unknown  > SGD 100       3       3      100.000000
+    xendit directdebit    (0, 10]       4       0        0.000000
+    xendit directdebit   (25, 50]       1       0        0.000000
+2026-11-29T05:24:46.007956+00:00 Q3: Delivery vs Pickup
+        payment_method collect_type  orders  frauds  fraud_rate_pct
+      adyen hpp molpay     Delivery     835      37        4.431138
+      adyen hpp molpay       Pickup       2       0        0.000000
+    antfinancial bkash     Delivery   16140    3629       22.484511
+    antfinancial bkash       Pickup    1749    1019       58.261864
+    antfinancial gcash     Delivery  101197    8482        8.381671
+    antfinancial gcash       Pickup    1463     247       16.883117
+      antfinancial tng     Delivery       1       0        0.000000
+antfinancial truemoney     Delivery    9227     532        5.765688
+antfinancial truemoney       Pickup      67       5        7.462687
+               balance     Delivery   25315    3974       15.698203
+               balance       Pickup     622     179       28.778135
+          boost wallet     Delivery    5908     360        6.093433
+          boost wallet       Pickup     180      26       14.444444
+           credit card     Delivery  111439    8336        7.480326
+           credit card       Pickup    2808     982       34.971510
+           cybersource     Delivery  134088    4384        3.269495
+           cybersource       Pickup    1337      65        4.861631
+  cybersource applepay     Delivery     569      18        3.163445
+  cybersource applepay       Pickup      14       3       21.428571
+    generic creditcard     Delivery   70626   13425       19.008580
+    generic creditcard       Pickup    1699     628       36.962919
+               invoice     Delivery    1923     296       15.392616
+               invoice       Pickup      42       9       21.428571
+       jazzcash wallet     Delivery    2446    1183       48.364677
+       jazzcash wallet       Pickup      63      44       69.841270
+            no payment     Delivery     576     191       33.159722
+            no payment       Pickup      94      28       29.787234
+        online banking     Delivery  123736    4882        3.945497
+        online banking       Pickup    1265     109        8.616601
+   payment on delivery     Delivery  312500   50193       16.061760
+   payment on delivery       Pickup     164      81       49.390244
+                paypal     Delivery     359      24        6.685237
+                paypal       Pickup       8       2       25.000000
+               unknown     Delivery   21004    1006        4.789564
+               unknown       Pickup     498      54       10.843373
+    xendit directdebit     Delivery       4       0        0.000000
+    xendit directdebit       Pickup       1       0        0.000000
+2026-11-29T05:24:46.009264+00:00 Investigation findings:
+# Payment and order-pattern analytics - Chu
+
+Data: 949,969 labelled orders; 104,433 fraud labels (10.99%).
+Order dates: 2022-11-12 to 2023-05-11. Unlabelled orders excluded: 24.
+
+## Q1. Which payment methods merit closer monitoring?
+
+Among methods with at least 100 labelled orders, **jazzcash wallet** has the highest observed fraud rate: 48.90% (1,227/2,509; 95% interval 46.95-50.86%).
+**payment on delivery** contributes the most fraud-labelled orders: 50,274 (48.14% of observed fraud), with a 16.08% rate.
+Decision: use both fraud concentration and transaction volumes to prioritise review; check the country breakdown before changing payment-method controls.
+
+## Q2. Which payment/value combinations merit review?
+
+The largest within-method lift among supported groups is **cybersource, (50, 100]**: 59.75% fraud (190/318), 18.19 times that method's 3.29% baseline.
+Decision: investigate the supported payment/value combinations with elevated rates and meaningful fraud counts; a larger order is not automatically riskier. Consult country-specific results and intervals.
+
+## Q3. Does collection type change the observed pattern?
+
+The largest absolute gap with both groups supported is **antfinancial bkash**: Delivery 22.48% (n=16,140) versus Pickup 58.26% (n=1,749). Pickup has the higher point estimate; signed Delivery-minus-Pickup gap -35.78 percentage points.
+Decision: review payment/collection combinations rather than treating all delivery or pickup orders as equally risky. A missing comparison group means insufficient evidence, not zero risk.
+
+## Definitions and interpretation limits
+
+- Fraud rate = fraud-labelled orders / labelled orders in the same group; counts are order-weighted.
+- Intervals are 95% Wilson intervals for descriptive binomial uncertainty; repeated customers and non-random labels mean they are not a guarantee about future populations.
+- The 100-order rule controls highlighted examples only. All groups, including rare methods, remain in tables and charts.
+- Value ranges use SGD as specified in the brief. Zero-value orders are valid and retained separately.
+- `unknown` is an unrecorded-payment segment; `no payment` is retained as a valid recorded category.
+- Payment methods have different country mixes. Country tables support stratified checking; pooled gaps are not causal effects.
+- These are retrospective labelled-order associations, not fraud predictions, proof of causation or instructions to block transactions.
+2026-11-29T05:24:46.016315+00:00 Finished in state Completed()
+2026-11-29T05:24:46.020459+00:00 Flow completed in 36.77 seconds.
+2026-11-29T05:24:46.021878+00:00 Output directory: C:\Users\User\Desktop\AMLOPs\CA1\MLOps_CA1_group5\outputs\task69_live_verification\20261129T052408Z_6ef6ceec\runs\20261129T052409Z_2cc6a7f5
+2026-11-29T05:24:46.150160+00:00 Finished in state Completed()
